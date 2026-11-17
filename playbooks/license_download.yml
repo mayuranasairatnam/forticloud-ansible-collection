@@ -1,0 +1,43 @@
+---
+- name: Download a FortiCloud VM license file
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Replace the API user and use an Ansible Vault encrypted password.
+    forticloud_username: REPLACE_WITH_API_USER_ID
+    forticloud_password: REPLACE_WITH_API_PASSWORD
+    forticloud_serial_number: FWVMEXAMPLE12345
+    # The destination's parent directory must already exist.
+    forticloud_license_destination: /tmp/product.lic
+
+  module_defaults:
+    group/netauto.forticloud.forticloud:
+      forticloud_username: '{{ forticloud_username }}'
+      forticloud_password: '{{ forticloud_password }}'
+      timeout: '{{ forticloud_timeout | default(30) }}'
+  tasks:
+    - name: Read the VM license file
+      netauto.forticloud.license:
+        state: download
+        serial_number: '{{ forticloud_serial_number }}'
+      register: downloaded_license
+      no_log: true
+
+    - name: Save the returned license content privately
+      ansible.builtin.copy:
+        content: '{{ downloaded_license.result.licenseFile }}'
+        dest: '{{ forticloud_license_destination }}'
+        mode: '0600'
+      no_log: true
+      when: not ansible_check_mode
+
+    - name: Show license download summary
+      ansible.builtin.debug:
+        msg:
+          serial_number: '{{ forticloud_serial_number }}'
+          license_received: >-
+            {{ downloaded_license.result.licenseFile |
+            length > 0 }}
+          destination: '{{ forticloud_license_destination }}'
+          file_written: '{{ not ansible_check_mode }}'
