@@ -1,0 +1,31 @@
+---
+namespace: netauto
+name: forticloud
+version: 1.0.0
+readme: README.md
+authors:
+  - Mayuran Asairatnam
+description: >-
+  Automate FortiCloud organizations, accounts, assets, contracts and licenses.
+license:
+  - GPL-2.0-or-later
+tags:
+  - networking
+  - fortinet
+  - forticloud
+  - accounts
+  - organizational units
+  - assetmanagement
+  - security
+dependencies: {}
+build_ignore:
+  - .git
+  - .github
+  - .venv
+  - .ansible
+  - dist
+  - tools
+  - .pytest_cache
+  - '**/__pycache__'
+  - '*.tar.gz'
+  - 'Asset Management V3 *.json'

@@ -1,0 +1,54 @@
+---
+- name: Inspect or maintain FortiCloud products
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Replace the API user and use an Ansible Vault encrypted password.
+    forticloud_username: REPLACE_WITH_API_USER_ID
+    forticloud_password: REPLACE_WITH_API_PASSWORD
+    # lookup is read-only. Other actions: modify, decommission.
+    forticloud_product_action: lookup
+    forticloud_serial_number: FGTEXAMPLE12345
+    # For modify, set at least one desired field:
+    # forticloud_product_description: Updated description
+    # forticloud_product_location:
+    #   city: Zurich
+    #   country_code: CH
+    # forticloud_clear_location: true
+    # For decommission, remove serial_number above and set serial_numbers:
+    # forticloud_serial_numbers: [FGTEXAMPLE12345]
+
+  module_defaults:
+    group/netauto.forticloud.forticloud:
+      forticloud_username: '{{ forticloud_username }}'
+      forticloud_password: '{{ forticloud_password }}'
+      timeout: '{{ forticloud_timeout | default(30) }}'
+  tasks:
+    - name: Run the selected product operation
+      netauto.forticloud.product:
+        action: '{{ forticloud_product_action | default("lookup") }}'
+        serial_number: '{{ forticloud_serial_number | default(omit) }}'
+        serial_numbers: '{{ forticloud_serial_numbers | default(omit) }}'
+        description: '{{ forticloud_product_description | default(omit) }}'
+        location: '{{ forticloud_product_location | default(omit) }}'
+        clear_location: '{{ forticloud_clear_location | default(false) }}'
+      register: product_operation
+
+    - name: Show product operation summary
+      ansible.builtin.debug:
+        msg:
+          action: '{{ forticloud_product_action | default("lookup") }}'
+          changed: '{{ product_operation.changed }}'
+          modified_fields: >-
+            {{ product_operation.modified_fields | default([])
+            }}
+          decommissioned_serials: >-
+            {{ product_operation.serial_numbers | default([])
+            }}
+          product: >-
+            {{ (product_operation.result.assetDetails
+            | default({})) | dict2items | selectattr('key',
+            'in', ['serialNumber', 'productModel', 'description',
+            'accountId', 'isDecommissioned', 'registrationDate'])
+            | items2dict }}

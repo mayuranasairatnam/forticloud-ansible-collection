@@ -1,0 +1,48 @@
+---
+- name: Remove a customer account and its empty OU
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Replace the API user and use an Ansible Vault encrypted password.
+    forticloud_username: REPLACE_WITH_API_USER_ID
+    forticloud_password: REPLACE_WITH_API_PASSWORD
+    # Replace BOTH IDs with the resources to remove.
+    forticloud_account_id: 12345
+    forticloud_unit_id: 222
+
+  module_defaults:
+    group/netauto.forticloud.forticloud:
+      forticloud_username: '{{ forticloud_username }}'
+      forticloud_password: '{{ forticloud_password }}'
+      timeout: '{{ forticloud_timeout | default(30) }}'
+  tasks:
+    - name: Require explicit resource identifiers
+      ansible.builtin.assert:
+        that:
+          - forticloud_account_id is defined
+          - forticloud_unit_id is defined
+        fail_msg: Supply the account and OU IDs returned by onboarding.
+
+    - name: >-
+        Remove or unlink the selected customer account
+      netauto.forticloud.account:
+        account_id: '{{ forticloud_account_id }}'
+        state: absent
+      register: removed_account
+
+    - name: >-
+        Remove the selected organizational unit when empty
+      netauto.forticloud.organization_unit:
+        unit_id: '{{ forticloud_unit_id }}'
+        state: absent
+      register: removed_unit
+
+    - name: Show organization cleanup summary
+      ansible.builtin.debug:
+        msg:
+          account_id: '{{ forticloud_account_id }}'
+          account_changed: '{{ removed_account.changed }}'
+          unit_id: '{{ forticloud_unit_id }}'
+          unit_changed: '{{ removed_unit.changed }}'
+          check_mode: '{{ ansible_check_mode }}'

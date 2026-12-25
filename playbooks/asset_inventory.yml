@@ -1,0 +1,91 @@
+---
+- name: >-
+    Read FortiCloud product, contract and license inventory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Replace the API user and use an Ansible Vault encrypted password.
+    forticloud_username: REPLACE_WITH_API_USER_ID
+    forticloud_password: REPLACE_WITH_API_PASSWORD
+    # Organization scope requires the target account ID, not an OU ID.
+    forticloud_scope: organization
+    forticloud_asset_account_id: 12345
+    # REQUIRED: serial_pattern or expire_before. Both may be combined.
+    forticloud_expire_before: '2027-01-01T00:00:00Z'
+    # forticloud_serial_pattern: FGTEXAMPLE12345
+    # OPTIONAL product filters:
+    # forticloud_product_model: FortiGate 90D
+    # forticloud_registration_status: Registered
+    # OPTIONAL independent contract/license filters:
+    # forticloud_contract_number: REPLACE_WITH_CONTRACT_NUMBER
+    # forticloud_contract_sku: FC-10-0040F-950-02-12
+    # forticloud_license_number: REPLACE_WITH_LICENSE_NUMBER
+    # forticloud_license_sku: FG-VM00
+    forticloud_show_products: true
+
+  module_defaults:
+    group/netauto.forticloud.forticloud:
+      forticloud_username: '{{ forticloud_username }}'
+      forticloud_password: '{{ forticloud_password }}'
+      timeout: '{{ forticloud_timeout | default(30) }}'
+  tasks:
+    - name: Validate inventory scope and required filters
+      ansible.builtin.assert:
+        that:
+          - >-
+            forticloud_scope | default('organization')
+            in ['organization', 'local']
+          - >-
+            forticloud_scope | default('organization')
+            == 'local' or (forticloud_asset_account_id
+            | default(0) | int) > 0
+          - >-
+            (forticloud_serial_pattern | default('') |
+            length) > 0 or (forticloud_expire_before |
+            default('') | length) > 0
+        fail_msg: >-
+          Product inventory requires forticloud_serial_pattern
+          or forticloud_expire_before. Organization scope
+          also requires forticloud_asset_account_id (the
+          target account ID, not an OU ID).
+
+    - name: Read entitled products
+      netauto.forticloud.product:
+        action: lookup
+        serial_pattern: '{{ forticloud_serial_pattern | default(omit) }}'
+        expire_before: '{{ forticloud_expire_before | default(omit) }}'
+        product_model: '{{ forticloud_product_model | default(omit) }}'
+        account_id: '{{ forticloud_asset_account_id | default(omit) }}'
+        registration_status: >-
+          {{ forticloud_registration_status | default(omit)
+          }}
+      register: product_inventory
+
+    - name: Read contracts
+      netauto.forticloud.contract:
+        state: lookup
+        contract_number: '{{ forticloud_contract_number | default(omit) }}'
+        contract_sku: '{{ forticloud_contract_sku | default(omit) }}'
+        account_id: '{{ forticloud_asset_account_id | default(omit) }}'
+      register: contract_inventory
+
+    - name: Read licenses
+      netauto.forticloud.license:
+        state: lookup
+        license_number: '{{ forticloud_license_number | default(omit) }}'
+        license_sku: '{{ forticloud_license_sku | default(omit) }}'
+        account_id: '{{ forticloud_asset_account_id | default(omit) }}'
+      register: license_inventory
+
+    - name: Show inventory counts
+      ansible.builtin.debug:
+        msg:
+          products: '{{ product_inventory.result.assets | length }}'
+          contracts: '{{ contract_inventory.result.contracts | length }}'
+          licenses: '{{ license_inventory.result.licenses | length }}'
+
+    - name: Show matching products when requested
+      ansible.builtin.debug:
+        var: product_inventory.result.assets
+      when: forticloud_show_products | default(false) | bool

@@ -1,0 +1,70 @@
+---
+- name: >-
+    Provision a customer OU and FortiCloud account
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Replace the API user and use an Ansible Vault encrypted password.
+    forticloud_username: REPLACE_WITH_API_USER_ID
+    forticloud_password: REPLACE_WITH_API_PASSWORD
+    # Replace this with an existing parent Organization/OU node ID.
+    forticloud_parent_id: 123
+    forticloud_unit_name: Customer OU
+    forticloud_unit_description: Managed by Ansible
+    forticloud_company: Customer Ltd.
+    forticloud_first_name: Master
+    forticloud_last_name: User
+    forticloud_address: Example Street 1
+    forticloud_city: Zurich
+    forticloud_account_state: ZH
+    forticloud_country_id: 756
+    forticloud_postal_code: '8000'
+    forticloud_phone: '+41 441234567'
+
+  module_defaults:
+    group/netauto.forticloud.forticloud:
+      forticloud_username: '{{ forticloud_username }}'
+      forticloud_password: '{{ forticloud_password }}'
+      timeout: '{{ forticloud_timeout | default(30) }}'
+  tasks:
+    - name: >-
+        Ensure the customer organizational unit exists
+      netauto.forticloud.organization_unit:
+        parent_id: '{{ forticloud_parent_id }}'
+        name: '{{ forticloud_unit_name }}'
+        description: '{{ forticloud_unit_description | default(omit) }}'
+        state: present
+      register: customer_unit
+
+    - name: Show organizational unit plan in check mode
+      ansible.builtin.debug:
+        msg:
+          unit_id: '{{ customer_unit.unit_id }}'
+          would_change: '{{ customer_unit.changed }}'
+      when: ansible_check_mode
+
+    - name: Finish after OU planning in check mode
+      ansible.builtin.meta: end_play
+      when: ansible_check_mode
+
+    - name: Ensure the customer account exists
+      netauto.forticloud.account:
+        parent_id: '{{ customer_unit.unit_id }}'
+        company: '{{ forticloud_company }}'
+        first_name: '{{ forticloud_first_name }}'
+        last_name: '{{ forticloud_last_name }}'
+        address: '{{ forticloud_address }}'
+        city: '{{ forticloud_city }}'
+        account_state: '{{ forticloud_account_state }}'
+        country_id: '{{ forticloud_country_id }}'
+        postal_code: '{{ forticloud_postal_code }}'
+        phone: '{{ forticloud_phone }}'
+        state: present
+      register: customer_account
+
+    - name: Show resource identifiers for offboarding
+      ansible.builtin.debug:
+        msg:
+          unit_id: '{{ customer_unit.unit_id }}'
+          account_id: '{{ customer_account.account_id }}'

@@ -1,0 +1,9 @@
+---
+requires_ansible: '>=2.21.0,<2.22.0'
+action_groups:
+  forticloud:
+    - account
+    - organization_unit
+    - contract
+    - license
+    - product

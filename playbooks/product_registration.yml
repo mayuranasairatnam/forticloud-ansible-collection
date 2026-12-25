@@ -1,0 +1,46 @@
+---
+- name: >-
+    Register FortiCloud products and optional contracts
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Replace the API user and use an Ansible Vault encrypted password.
+    forticloud_username: REPLACE_WITH_API_USER_ID
+    forticloud_password: REPLACE_WITH_API_PASSWORD
+    # Required for Organization-scoped API users.
+    forticloud_asset_account_id: 12345
+    # 1 to 10 products per registration batch.
+    forticloud_registration_units:
+      - serial_number: FGTEXAMPLE12345
+        description: Customer firewall
+        # cloud_key: REPLACE_WITH_CLOUD_KEY
+        # contract_number: REPLACE_WITH_CONTRACT_NUMBER
+    # forticloud_locations:
+    #   - city: Zurich
+    #     country_code: CH
+
+  module_defaults:
+    group/netauto.forticloud.forticloud:
+      forticloud_username: '{{ forticloud_username }}'
+      forticloud_password: '{{ forticloud_password }}'
+      timeout: '{{ forticloud_timeout | default(30) }}'
+  tasks:
+    - name: Register the requested product batch
+      netauto.forticloud.product:
+        action: register
+        account_id: '{{ forticloud_asset_account_id | default(omit) }}'
+        registration_units: '{{ forticloud_registration_units }}'
+        locations: '{{ forticloud_locations | default(omit) }}'
+      register: registered_products
+
+    - name: Show product registration summary
+      ansible.builtin.debug:
+        msg:
+          changed: '{{ registered_products.changed }}'
+          api_status: >-
+            {{ registered_products.result.status | default("check
+            mode") }}
+          registered_serials: >-
+            {{ registered_products.result.assets | default([])
+            | map(attribute='serialNumber') | list }}

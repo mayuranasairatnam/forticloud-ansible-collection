@@ -1,0 +1,33 @@
+---
+- name: Find FortiCloud organizational units by name
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Replace the API user and use an Ansible Vault encrypted password.
+    forticloud_username: REPLACE_WITH_API_USER_ID
+    forticloud_password: REPLACE_WITH_API_PASSWORD
+    # Omit parent_id and name to list all accessible OUs.
+    forticloud_unit_name: Customer
+    forticloud_name_match: exact
+    forticloud_case_sensitive: true
+    # forticloud_parent_id: 123
+
+  module_defaults:
+    group/netauto.forticloud.forticloud:
+      forticloud_username: '{{ forticloud_username }}'
+      forticloud_password: '{{ forticloud_password }}'
+      timeout: '{{ forticloud_timeout | default(30) }}'
+  tasks:
+    - name: Look up matching organizational units
+      netauto.forticloud.organization_unit:
+        state: lookup
+        parent_id: '{{ forticloud_parent_id | default(omit) }}'
+        name: '{{ forticloud_unit_name | default(omit) }}'
+        name_match: '{{ forticloud_name_match | default("exact") }}'
+        case_sensitive: '{{ forticloud_case_sensitive | default(true) }}'
+      register: matching_units
+
+    - name: Show matching organizational units
+      ansible.builtin.debug:
+        var: matching_units.result.organizationUnits.orgUnits

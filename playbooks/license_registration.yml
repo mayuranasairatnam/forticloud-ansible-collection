@@ -1,0 +1,41 @@
+---
+- name: Register a FortiCloud license
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Replace the API user and use an Ansible Vault encrypted password.
+    forticloud_username: REPLACE_WITH_API_USER_ID
+    forticloud_password: REPLACE_WITH_API_PASSWORD
+    forticloud_asset_account_id: 12345
+    forticloud_license_registration_code: REPLACE_WITH_REGISTRATION_CODE
+    # OPTIONAL target serial; otherwise the API may create a virtual product.
+    # forticloud_serial_number: FWVMEXAMPLE12345
+    # forticloud_product_description: Customer virtual appliance
+
+  module_defaults:
+    group/netauto.forticloud.forticloud:
+      forticloud_username: '{{ forticloud_username }}'
+      forticloud_password: '{{ forticloud_password }}'
+      timeout: '{{ forticloud_timeout | default(30) }}'
+  tasks:
+    - name: Register the selected license code
+      netauto.forticloud.license:
+        state: register
+        account_id: '{{ forticloud_asset_account_id | default(omit) }}'
+        serial_number: '{{ forticloud_serial_number | default(omit) }}'
+        license_registration_code: '{{ forticloud_license_registration_code }}'
+        description: '{{ forticloud_product_description | default(omit) }}'
+      register: registered_license
+
+    - name: Show license registration summary
+      ansible.builtin.debug:
+        msg:
+          changed: '{{ registered_license.changed }}'
+          api_status: >-
+            {{ registered_license.result.status | default("check
+            mode") }}
+          serial_number: >-
+            {{ (registered_license.result.assetDetails
+            | default({})).serialNumber | default('not
+            returned') }}
